@@ -1,1 +1,738 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>1SQM platform demo</title>
+<meta name="claude:search" content="Interactive sample of a One Square Metre land-buying platform. Register as a buyer, pick an estate and plot, pay in 5sqm steps with a simulated gateway, view receipts and a land wallet, then switch to an admin console to issue allocation letters, approve buybacks and review the audit trail. Sample data only. Also called a clickable prototype or product demo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap">
+<style>
+/* Layout concept: top brand bar, demo-control strip, guide rail beside a buyer app / admin console workspace. */
+:root{
+  --bg:#F4F6FB; --surface:#FFFFFF; --surface2:#EEF1F8; --ink:#0B1F3F; --ink2:#46546E; --line:#D9DFEB;
+  --navy:#0B1F3F; --navy2:#14336B; --gold:#C9A227; --goldsoft:#F6EDC8; --onnavy:#FFFFFF;
+  --good:#2E9E5B; --warn:#E0A800; --bad:#D64545; --goodbg:#E3F4EA; --warnbg:#FBF1CF; --badbg:#FADEDE;
+  --shadow:0 1px 2px rgba(11,31,63,.06),0 6px 18px rgba(11,31,63,.07);
+  --head:'Sora','Inter',system-ui,sans-serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A1426; --surface:#101D36; --surface2:#16264A; --ink:#EAF0FB; --ink2:#9FB0CE; --line:#233559;
+  --navy:#07101F; --navy2:#1B4290; --gold:#D9B53A; --goldsoft:#3A3213; --good:#43B874; --warn:#F0BC1B; --bad:#E55C5C;
+  --goodbg:#10331F; --warnbg:#3A3010; --badbg:#3E1717; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A1426; --surface:#101D36; --surface2:#16264A; --ink:#EAF0FB; --ink2:#9FB0CE; --line:#233559;
+  --navy:#07101F; --navy2:#1B4290; --gold:#D9B53A; --goldsoft:#3A3213; --good:#43B874; --warn:#F0BC1B; --bad:#E55C5C;
+  --goodbg:#10331F; --warnbg:#3A3010; --badbg:#3E1717; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto}
+.top{background:var(--navy);color:var(--onnavy);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:12px max(16px,env(safe-area-inset-left,0px));border-bottom:3px solid var(--gold)}
+.top .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;gap:10px;align-items:center;min-width:0}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--gold);color:#0B1F3F;display:grid;place-items:center;font-family:var(--head);font-weight:700;font-size:18px;flex:none}
+.brand b{font-family:var(--head);font-size:15px;display:block;letter-spacing:.02em}
+.brand span{font-size:11px;color:#C9D3E8}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:#DCE4F4;padding:7px 14px;border-radius:8px;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#0B1F3F}
+.banner{background:var(--goldsoft);color:var(--ink);border:1px solid var(--gold);border-radius:10px;padding:9px 14px;margin:14px 0 0;font-size:12.5px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.ctrl .clock{font-weight:600;margin-right:auto}
+.ctrl .clock small{display:block;color:var(--ink2);font-weight:400;font-size:11.5px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:9px;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--navy2)}
+.btn.pri{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#0B1F3F}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled,.btn.off{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.cell:focus-visible,.tab:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.layout main{order:-1}}
+.guide{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;position:sticky;top:10px}
+@media (max-width:860px){.guide{position:static}}
+.guide h3{font-size:14px;margin-bottom:2px}
+.guide p{margin:0 0 10px;color:var(--ink2);font-size:12px}
+.gstep{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;color:transparent}
+.gstep.done .dot{background:var(--good);border-color:var(--good);color:#fff}
+.gstep.done .t{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--line)}
+.gstep .by{font-size:10.5px;color:var(--ink2);display:block}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.ph{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pb{padding:16px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 10px;border-bottom:1px solid var(--line)}
+.tab{border:0;background:none;color:var(--ink2);padding:12px 12px;font-weight:600;font-size:13px;border-bottom:3px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.badge{display:inline-block;background:var(--bad);color:#fff;border-radius:9px;font-size:10.5px;padding:0 6px;margin-left:5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface2);border-radius:11px;padding:12px}
+.kpi small{color:var(--ink2);font-size:11.5px;display:block}
+.kpi b{font-family:var(--head);font-size:20px;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink2)}
+.h3{font-size:15px;margin:0 0 10px}
+label{display:block;font-weight:600;font-size:12.5px;margin-bottom:4px}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.hero{background:var(--navy);color:#fff;border-radius:14px;padding:18px;border-bottom:3px solid var(--gold)}
+.hero h2{font-size:21px;margin-bottom:6px}
+.hero p{margin:0;color:#C9D3E8}
+.estates{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.estate{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;text-align:left;color:var(--ink)}
+.estate[aria-pressed="true"]{border-color:var(--gold);background:var(--goldsoft)}
+.estate b{font-family:var(--head);display:block;font-size:15px}
+.map{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.cell{border:2px solid transparent;border-radius:6px;padding:0;aspect-ratio:1/.9;font-size:10.5px;font-weight:700;color:#fff;display:grid;place-items:center;min-width:0}
+.cell.available{background:var(--good)} .cell.reserved{background:var(--warn);color:#2b2200} .cell.allocated{background:var(--bad)}
+.cell.mine{border-color:var(--navy);box-shadow:0 0 0 2px var(--gold)}
+.cell.sel{outline:3px solid var(--ink);outline-offset:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:10px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;font-weight:700}
+.stepper output{font-family:var(--head);font-size:22px;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.g{background:var(--goodbg);color:var(--good)} .pill.y{background:var(--warnbg);color:#8a6a00} .pill.r{background:var(--badbg);color:var(--bad)} .pill.n{background:var(--surface2);color:var(--ink2)}
+:root[data-theme="dark"] .pill.y{color:var(--warn)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.y{color:var(--warn)}}
+.bar{height:9px;border-radius:5px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:5px}
+.plot{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.lot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.lot .l{min-width:0}
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.rung{text-align:center;padding:9px 4px;border-radius:10px;background:var(--surface2);font-size:12px;color:var(--ink2)}
+.rung b{display:block;font-family:var(--head);font-size:15px;color:var(--ink)}
+.rung.on{background:var(--gold);color:#0B1F3F}.rung.on b{color:#0B1F3F}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:620px}
+th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:8px;border-bottom:2px solid var(--gold)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.msg{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.ch{flex:none;font-size:10.5px;font-weight:700;border-radius:6px;padding:3px 7px;height:fit-content;color:#fff}
+.ch.WhatsApp{background:#1f9d55}.ch.SMS{background:#6b5bd6}.ch.Email{background:#2b6fd6}
+.modalbg{position:fixed;inset:0;background:rgba(5,12,28,.62);display:grid;place-items:center;padding:16px;z-index:50;overflow:auto}
+.modal{background:var(--surface);color:var(--ink);border-radius:16px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4);border-top:4px solid var(--gold)}
+.modal .mh{padding:16px 18px 0;display:flex;justify-content:space-between;gap:10px;align-items:start}
+.modal .mb{padding:14px 18px 18px}
+.doc{border:1px dashed var(--line);border-radius:10px;padding:16px;background:var(--surface2)}
+.doc h4{font-family:var(--head);margin:0 0 2px;font-size:15px}
+.doc dl{display:grid;grid-template-columns:110px 1fr;gap:5px 10px;margin:12px 0;font-size:13px}
+.doc dt{color:var(--ink2)}.doc dd{margin:0;font-weight:600}
+.spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:sp 0.9s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid var(--gold);padding:10px 16px;border-radius:10px;z-index:80;max-width:calc(100vw - 32px);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.note{font-size:12px;color:var(--ink2)}
+.sum{background:var(--surface2);border-radius:12px;padding:14px;display:grid;gap:6px}
+.sum div{display:flex;justify-content:space-between;gap:10px}
+.sum b{font-variant-numeric:tabular-nums}
+.matrix td,.matrix th{text-align:center}.matrix td:first-child,.matrix th:first-child{text-align:left}
+.rolebar{display:flex;gap:6px;flex-wrap:wrap}
+.rolebar button[aria-pressed="true"]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 
+.emapw{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface2)}
+.emh,.emf{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--ink2);padding:2px 4px 8px}
+.emf{padding:8px 4px 2px}
+.emap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 16px repeat(4,minmax(0,1fr));grid-template-rows:auto auto 16px auto auto auto;gap:5px}
+.road{background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px);background-color:var(--surface);border-radius:4px;display:grid;place-items:center;font-size:9px;color:var(--ink2);letter-spacing:.1em;pointer-events:none}
+.road.v{background:repeating-linear-gradient(0deg,var(--line) 0 8px,transparent 8px 14px);background-color:var(--surface)}
+.cell .star{font-size:9px;display:block;line-height:1}
+.pm{max-width:430px;width:100%}
+.pm.sm{max-width:300px}
+.pmh{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--ink2);margin-bottom:5px}
+.pmrow{display:grid;grid-template-columns:14px minmax(0,1fr) 14px;gap:5px;align-items:center}
+.pmside{font-size:10.5px;font-weight:700;color:var(--ink2);text-align:center}
+.pmg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;position:relative;padding:6px;background:var(--surface);border:2px solid var(--ink2);border-radius:6px}
+.bc{position:absolute;width:9px;height:9px;background:var(--gold);border:2px solid var(--navy);border-radius:2px}
+.gc{border:1px solid transparent;border-radius:4px;aspect-ratio:1.2/1;font-size:9.5px;font-weight:700;color:#fff;display:grid;place-items:center;padding:0;min-width:0}
+.gc.free{background:var(--goodbg);color:var(--good);border:1px dashed var(--good)}
+.gc.pend{background:var(--warn);color:#2b2200}
+.gc.alloc{background:var(--bad)}
+.gc.new{background:var(--navy2);color:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
+.gc.dis{opacity:.8;cursor:not-allowed}
+.pmroad{margin-top:6px;height:16px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 18px);background-color:var(--surface);font-size:9.5px;letter-spacing:.1em;color:var(--ink2);display:grid;place-items:center;font-weight:700}
+.pmnote{font-size:11px;color:var(--ink2);text-align:center;margin-top:6px}
+.pcols{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+.pcols>div{min-width:0}
+.pcols .pdet{flex:1 1 240px}
+.posbox{background:var(--goldsoft);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.posbox b{font-family:var(--head)}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}
+.cell.adm{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65)}.cell.adm .star{font-size:8.5px;font-weight:600}
+</style>
+
+<div class="top"><div class="wrap">
+  <div class="brand"><div class="logo">M</div><div><b>MATHCLOUD TECH SERVICES</b><span>Digital Solutions | Web Platforms | Business Automation</span></div></div>
+  <div class="seg" role="group" aria-label="Choose view" id="viewseg">
+    <button data-act="view" data-v="buyer" aria-pressed="true">Buyer app</button>
+    <button data-act="view" data-v="admin" aria-pressed="false">Admin console</button>
+  </div>
+</div></div>
+
+<div class="wrap" id="app"></div>
+<div id="modal"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var PRICE5=275000, HOLD=180*24, SLA=72, KEY='lc1sqm-demo-v3';
+var BASE=new Date(2026,11,19,9,0).getTime();
+var EST={sunrise:{name:'Sunrise Abuja',loc:'Kabusa, Abuja',code:'SA'},seventh:{name:'7th Avenue',loc:'Ibeju-Lekki, Lagos',code:'7A'}};
+var PERMS={'Administrator':{letter:1,bbApprove:1,bbPay:1,visit:1},'Finance':{bbPay:1},'Sales':{letter:1,visit:1},'Customer care':{visit:1}};
+var PNAME={letter:'Issue allocation letters',bbApprove:'Approve buyback requests',bbPay:'Complete buyback payouts',visit:'Confirm site inspections'};
+var ROLETABS={'Administrator':['overview','alloc','bb','visits','online','msgs','map','audit','staff'],'Finance':['fin','bb','map','audit'],'Sales':['sales','alloc','visits','map'],'Customer care':['care','online','msgs','visits','map']};
+var TABNAME={overview:'Overview',fin:'Finance dashboard',sales:'Sales dashboard',care:'Customer care dashboard',alloc:'Allocations',bb:'Buybacks',visits:'Site visits',online:'Customers online',msgs:'All messages',map:'Plot maps',audit:'Audit trail',staff:'Staff access'};
+var COLS=6,ROWS=5,NC=30,LET='ABCDEF';
+var PREFS=[['north','North side'],['south','South side (road frontage)'],['west','West side'],['east','East side'],['nw','North-West corner'],['ne','North-East corner'],['sw','South-West corner'],['se','South-East corner'],['centre','Centre'],['next','Next to my land']];
+var S;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function naira(n){return '\u20A6'+Math.round(n).toLocaleString('en-NG')}
+function dt(h){return new Date(BASE+h*3600000)}
+function fDate(h){return dt(h).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function fDT(h){return fDate(h)+', '+dt(h).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function $(id){return document.getElementById(id)}
+var BUYERS={b1:{n:'Adaeze Okonkwo',c:'Lagos, Nigeria',e:'adaeze.okonkwo@example.com',p:'+234 801 000 0001'},b2:{n:'Tunde Bakare',c:'London, UK',e:'tunde.bakare@example.com',p:'+44 7700 900002'},b3:{n:'Hauwa Musa',c:'Abuja, Nigeria',e:'hauwa.musa@example.com',p:'+234 802 000 0003'},b4:{n:'Emeka Nwosu',c:'Houston, USA',e:'emeka.nwosu@example.com',p:'+1 713 555 0004'}};
+function bname(id){return id==='me'?(S&&S.me?S.me.name:'You'):(BUYERS[id]?BUYERS[id].n:'Unknown')}
+
+/* ---------- plot geometry (150sqm = 15m x 10m = 6 x 5 blocks of 5sqm, north at top, access road to the south) ---------- */
+function cr(i){return Math.floor(i/COLS)}
+function cc(i){return i%COLS}
+function cname(i){return LET.charAt(cc(i))+(cr(i)+1)}
+function sortCells(pref,own){
+  var idx=[],i;for(i=0;i<NC;i++)idx.push(i);
+  function d(a,b){return function(i){return Math.pow(cr(i)-a,2)+Math.pow(cc(i)-b,2)+cr(i)*0.01+cc(i)*0.001}}
+  var key={
+    north:function(i){return cr(i)*10+cc(i)},south:function(i){return (4-cr(i))*10+cc(i)},
+    west:function(i){return cc(i)*10+cr(i)},east:function(i){return (5-cc(i))*10+cr(i)},
+    nw:d(0,0),ne:d(0,5),sw:d(4,0),se:d(4,5),centre:d(2,2.5),
+    next:function(i){if(!own||!own.length)return cr(i)*10+cc(i);var m=99;own.forEach(function(o){var v=Math.abs(cr(o)-cr(i))+Math.abs(cc(o)-cc(i));if(v<m)m=v});return m*100+cr(i)*10+cc(i)}
+  }[pref]||function(i){return i};
+  idx.sort(function(a,b){return key(a)-key(b)});
+  return idx;
+}
+function activeLots(plot,excl){return S.lots.filter(function(l){return l.plot===plot&&l.bb!=='paid'&&l.id!==excl})}
+function takenCells(plot,excl){var t=[];activeLots(plot,excl).forEach(function(l){(l.cells||[]).forEach(function(c){if(t.indexOf(c)<0)t.push(c)})});return t}
+function ownCells(plot,buyer,excl){var t=[];activeLots(plot,excl).forEach(function(l){if(l.buyer===buyer)(l.cells||[]).forEach(function(c){t.push(c)})});return t}
+function pickCells(plot,n,pref,buyer,excl){
+  var taken=takenCells(plot,excl),own=ownCells(plot,buyer,excl);
+  return sortCells(pref,own).filter(function(i){return taken.indexOf(i)<0}).slice(0,n);
+}
+function describe(cells){
+  if(!cells.length)return '';
+  if(cells.length>=NC)return 'The whole plot';
+  var r=0,c=0;cells.forEach(function(i){r+=cr(i);c+=cc(i)});r/=cells.length;c/=cells.length;
+  var rt=r<=1.4?'North':r>=2.6?'South':'',ct=c<=1.9?'West':c>=3.1?'East':'';
+  var t=rt&&ct?rt+'-'+ct+' area':rt?rt+' side':ct?ct+' side':'Centre of the plot';
+  if(cells.some(function(i){return cr(i)===ROWS-1}))t+=', touching the road frontage';
+  return t;
+}
+function cellRange(cells){
+  var rows={};cells.slice().sort(function(a,b){return a-b}).forEach(function(i){(rows[cr(i)]=rows[cr(i)]||[]).push(cc(i))});
+  var out=[];
+  Object.keys(rows).forEach(function(r){var cs=rows[r],s=cs[0],p=cs[0];
+    for(var k=1;k<=cs.length;k++){
+      if(k<cs.length&&cs[k]===p+1){p=cs[k];continue}
+      var rn=+r+1;out.push(s===p?LET.charAt(s)+rn:LET.charAt(s)+rn+'\u2013'+LET.charAt(p)+rn);
+      if(k<cs.length){s=cs[k];p=cs[k]}
+    }});
+  return out.length>6?out.slice(0,6).join(', ')+' +'+(out.length-6)+' more':out.join(', ');
+}
+function blockOf(id){var n=parseInt(id.split('-')[1],10)-1,r=Math.floor(n/8),c=n%8;return (r<2?'North':'South')+'-'+(c<4?'West':'East')+' block'}
+
+/* ---------- data ---------- */
+function seed(){
+  S={clock:0,view:'buyer',tab:'wallet',atab:'overview',staff:'Administrator',estate:'sunrise',sel:null,units:1,pref:'north',manual:[],
+     me:null,lots:[],notes:[],audit:[],visits:[],flags:{},seq:0,aplot:null,mv:null};
+  var order=['north','south','west','east','nw','se'];
+  var add=function(p,b,sqm,age,letter,bb){S.seq++;
+    var first=activeLots(p).length===0,h=0;for(var q=0;q<p.length;q++)h+=p.charCodeAt(q);
+    var lot={id:'LOT-'+(1000+S.seq),plot:p,estate:p.indexOf('SA')===0?'sunrise':'seventh',buyer:b,sqm:sqm,amt:sqm/5*PRICE5,at:-age*24,letter:letter,bb:bb||null,bbAt:bb?-10:null,rc:'RC-'+(20000+S.seq),cells:[]};
+    S.lots.push(lot);lot.cells=pickCells(p,sqm/5,first?order[h%order.length]:'next',b,lot.id);
+    notify('Payment received','We received '+naira(lot.amt)+' for '+sqm+'sqm on plot '+p+' ('+describe(lot.cells)+'). Receipt '+lot.rc+' is ready.',b,lot.at);
+    if(letter)notify('Allocation letter ready','Your allocation letter for '+sqm+'sqm on plot '+p+' is ready in My Land Wallet.',b,lot.at+30);
+    if(bb)notify('Buyback request received','We received your buyback request for '+sqm+'sqm on plot '+p+'.',b,-10)};
+  add('SA-03','b1',75,420,true);add('SA-03','b1',75,400,true);add('SA-04','b3',150,330,true);
+  add('SA-05','b4',100,260,true);add('SA-05','b4',50,250,true);add('SA-07','b2',60,200,true);
+  add('SA-09','b2',150,310,true);add('SA-10','b3',150,305,true);add('SA-12','b3',35,2,false);
+  add('SA-18','b4',100,95,true);add('SA-21','b1',150,500,true);add('SA-26','b2',20,1,false);
+  add('SA-27','b4',150,140,true);add('SA-33','b1',150,260,true);
+  add('7A-02','b2',150,380,true);add('7A-05','b4',45,190,true,'requested');add('7A-09','b3',20,230,true);
+  add('7A-14','b1',85,1,false);add('7A-17','b2',150,300,true);add('7A-23','b3',55,150,true);
+  add('7A-31','b1',150,280,true);add('7A-32','b4',150,260,true);add('7A-12','b3',150,200,true);add('7A-20','b2',150,170,true);
+  S.audit.push({at:-10,who:'System',text:'Buyback requested for LOT-1016 by '+BUYERS.b4.n});
+  S.visits.push({id:'SV-101',plot:'SA-12',who:'b3',at:72,guests:2,status:'requested'});
+  S.visits.push({id:'SV-102',plot:'7A-23',who:'b3',at:48,guests:1,status:'confirmed'});
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{var j=localStorage.getItem(KEY);if(j){var o=JSON.parse(j);if(o&&o.lots&&o.visits){S=o;S.mv=null;return true}}}catch(e){}return false}
+function plotIds(e){var a=[];for(var i=1;i<=40;i++)a.push(EST[e].code+'-'+(i<10?'0':'')+i);return a}
+function pinfo(id){
+  var ls=activeLots(id);
+  var sqm=ls.reduce(function(a,l){return a+l.sqm},0);
+  var st='available';
+  if(sqm>0)st=(sqm>=150&&ls.every(function(l){return l.letter}))?'allocated':'reserved';
+  return {id:id,sqm:sqm,owner:ls.length?ls[0].buyer:null,st:st,ls:ls,free:NC-takenCells(id).length};
+}
+function myLots(){return S.lots.filter(function(l){return l.buyer==='me'})}
+function note(ch,title,body,to,at){S.notes.unshift({at:at==null?S.clock:at,ch:ch,title:title,body:body,to:to||'me'})}
+function notify(title,body,to,at){['WhatsApp','SMS','Email'].forEach(function(c){note(c,title,body,to,at)})}
+function audit(who,text){S.audit.unshift({at:S.clock,who:who,text:text})}
+function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},3600)}
+function can(k){return !!PERMS[S.staff][k]}
+function net(l){return l.bb==='paid'?0:l.amt}
+function eligible(l){return l.letter&&!l.bb&&(S.clock-l.at)>=HOLD}
+function lotStatus(l){
+  if(l.bb==='paid')return ['Bought back','n'];
+  if(l.bb==='approved')return ['Buyback approved','y'];
+  if(l.bb==='requested')return ['Buyback requested','y'];
+  if(!l.letter)return ['Paid, allocation pending','y'];
+  return ['Allocated','g'];
+}
+
+/* ---------- maps ---------- */
+function compass(){return '<svg width="26" height="26" viewBox="0 0 26 26" aria-label="North arrow" role="img"><circle cx="13" cy="13" r="12" fill="none" stroke="currentColor" stroke-width="1" opacity=".4"/><path d="M13 3 L17 14 L13 12 L9 14 Z" fill="var(--bad)"/><path d="M13 23 L17 14 L13 16 L9 14 Z" fill="currentColor" opacity=".45"/></svg>'}
+function estateMap(k,mode){
+  var ids=plotIds(k),h='<div class="emapw"><div class="emh"><span>NORTH</span><span style="color:var(--ink)">'+compass()+'</span></div><div class="emap">';
+  h+='<div class="road v" style="grid-column:5;grid-row:1 / 7"></div><div class="road" style="grid-column:1 / 10;grid-row:3">ESTATE ROAD</div>';
+  ids.forEach(function(id,i){
+    var p=pinfo(id),mine=p.owner==='me',r=Math.floor(i/8),c=i%8;
+    var sel=(mode==='buy'?S.sel:S.aplot)===id,adm=mode==='admin',bg='';
+    if(adm&&p.sqm){var al=0;p.ls.forEach(function(l){if(l.letter)al+=l.sqm});var a1=Math.round(al/1.5),b1=Math.round(p.sqm/1.5);bg=';background:linear-gradient(to top,var(--bad) '+a1+'%,var(--warn) '+a1+'%,var(--warn) '+b1+'%,var(--good) '+b1+'%)'}
+    h+='<button class="cell '+(adm?'adm ':'')+p.st+(mine?' mine':'')+(sel?' sel':'')+'" style="grid-column:'+(c<4?c+1:c+2)+';grid-row:'+(r<2?r+1:r+2)+bg+'" data-act="'+(mode==='buy'?'plot':'aplot')+'" data-p="'+id+'" title="Plot '+id+' ('+blockOf(id)+') - '+p.st+(p.sqm?', '+p.sqm+'sqm paid'+(adm?' by '+bname(p.owner):''):'')+'" aria-label="Plot '+id+', '+p.st+(mine?', yours':'')+'">'+id.split('-')[1]+(adm&&p.sqm?'<span class="star">'+Math.round(p.sqm/1.5)+'%</span>':'')+(mine?'<span class="star">\u2605</span>':'')+'</button>';
+  });
+  h+='</div><div class="emf"><span>SOUTH \u00B7 MAIN GATE \u25BC</span><span>W \u25C0 \u25B6 E</span></div></div>';
+  h+='<div class="legend"><span><i style="background:var(--good)"></i>Available</span><span><i style="background:var(--warn)"></i>Reserved</span><span><i style="background:var(--bad)"></i>Allocated</span>'+(mode==='buy'?'<span><i style="background:var(--surface);box-shadow:0 0 0 2px var(--gold);border:2px solid var(--navy)"></i>Your plot \u2605</span>':'')+'</div>';
+  return h;
+}
+/* o: {mode:'view'|'select'|'admin', sel:[cells], act:'cell', excl:lotId, sm:bool} */
+function plotGrid(plot,o){
+  o=o||{};var st={},sel=o.sel||[];
+  activeLots(plot,o.excl).forEach(function(l){(l.cells||[]).forEach(function(c){st[c]={cls:l.letter?'alloc':'pend',lot:l}})});
+  var h='<div class="pm'+(o.sm?' sm':'')+'"><div class="pmh"><span>\u25B2 NORTH BOUNDARY</span><span>15 m</span></div><div class="pmrow"><span class="pmside">W</span><div class="pmg">'+
+    '<i class="bc" style="left:-6px;top:-6px" title="Beacon B1"></i><i class="bc" style="right:-6px;top:-6px" title="Beacon B2"></i><i class="bc" style="right:-6px;bottom:-6px" title="Beacon B3"></i><i class="bc" style="left:-6px;bottom:-6px" title="Beacon B4"></i>';
+  for(var i=0;i<NC;i++){
+    var s=st[i],cls,title,inter=false;
+    if(s){
+      if(o.mode==='admin'){cls=s.cls;title=cname(i)+': '+bname(s.lot.buyer)+', '+s.lot.id+(s.lot.letter?' (allocated)':' (paid, letter pending)')}
+      else if(s.lot.buyer==='me'||o.mode==='view'){cls=s.cls;title=cname(i)+': '+(s.lot.letter?'allocated to '+(s.lot.buyer==='me'?'you':bname(s.lot.buyer)):'paid, allocation letter pending')}
+      else {cls=s.cls;title=cname(i)+': taken'}
+    }else if(sel.indexOf(i)>=0){cls='new';title=cname(i)+': selected';inter=o.mode==='select'}
+    else{cls='free';title=cname(i)+': available';inter=o.mode==='select'}
+    h+='<button type="button" class="gc '+cls+(inter?'':' dis')+'" '+(inter?'data-act="'+(o.act||'cell')+'" data-i="'+i+'"':'tabindex="-1" aria-disabled="true"')+' title="'+esc(title)+'" aria-label="'+esc(title)+'">'+(o.mode==='admin'&&s?ini(bname(s.lot.buyer)):cname(i))+'</button>';
+  }
+  h+='</div><span class="pmside">E</span></div><div class="pmroad">ACCESS ROAD \u00B7 SOUTH (FRONT)</div><div class="pmnote">15 m \u00D7 10 m = 150 sqm \u00B7 each block = 5 sqm (2.5 m \u00D7 2 m) \u00B7 corner beacons B1\u2013B4</div></div>';
+  return h;
+}
+function gridLegend(sel){return '<div class="legend"><span><i style="background:var(--goodbg);border:1px dashed var(--good)"></i>Available</span><span><i style="background:var(--warn)"></i>Paid, letter pending</span><span><i style="background:var(--bad)"></i>Allocated</span>'+(sel?'<span><i style="background:var(--navy2);box-shadow:inset 0 0 0 2px var(--gold)"></i>This purchase</span>':'')+'</div>'}
+
+/* ---------- guide ---------- */
+function steps(){
+  var m=myLots();
+  return [
+   {t:'Register as a buyer',d:!!S.me,go:['buyer','wallet'],by:'Buyer'},
+   {t:'Choose an estate and a plot on the estate map',d:!!S.flags.picked,go:['buyer','buy'],by:'Buyer'},
+   {t:'Pick your exact position on the plot map',d:!!S.flags.positioned,go:['buyer','buy'],by:'Buyer'},
+   {t:'Pay online for 5sqm or more',d:m.length>0,go:['buyer','buy'],by:'Buyer'},
+   {t:'Open the instant receipt',d:!!S.flags.receipt,go:['buyer','wallet'],by:'Buyer'},
+   {t:'See your land on the plot map in My Land Wallet',d:!!S.flags.wallet&&m.length>0,go:['buyer','wallet'],by:'Buyer'},
+   {t:'Admin issues the allocation letter',d:m.some(function(l){return l.letter}),go:['admin','alloc'],by:'Admin console'},
+   {t:'Add more land next to your first portion',d:m.length>=2,go:['buyer','buy'],by:'Buyer'},
+   {t:'Book a site inspection',d:S.visits.some(function(v){return v.who==='me'}),go:['buyer','wallet'],by:'Buyer'},
+   {t:'Move the clock past 6 months',d:m.some(function(l){return l.letter&&S.clock-l.at>=HOLD}),go:null,by:'Demo controls'},
+   {t:'Request a buyback',d:m.some(function(l){return !!l.bb}),go:['buyer','wallet'],by:'Buyer'},
+   {t:'Admin approves and completes buyback',d:m.some(function(l){return l.bb==='paid'}),go:['admin','bb'],by:'Admin console'}
+  ];
+}
+function guideHTML(){
+  var st=steps(),done=st.filter(function(s){return s.d}).length;
+  return '<aside class="guide"><h3>Demo walkthrough</h3><p>'+done+' of '+st.length+' steps complete. Follow in order, or jump anywhere.</p>'+
+   st.map(function(s,i){return '<div class="gstep'+(s.d?' done':'')+'"><span class="dot">\u2713</span><span class="t">'+(i+1)+'. '+s.t+'<span class="by">'+s.by+'</span></span>'+
+    (s.go?'<button class="btn sm" data-act="go" data-v="'+s.go[0]+'" data-t="'+s.go[1]+'">Go</button>':'<span></span>')+'</div>'}).join('')+
+   '</aside>';
+}
+
+/* ---------- buyer ---------- */
+function regHTML(){
+  return '<div class="hero"><h2>Own land from 5 square metres</h2><p>Create a buyer profile to start. Everything on this page is a sample with made-up data.</p></div>'+
+  '<form id="regform" class="pb" style="padding:16px 0 0" autocomplete="off"><div class="form">'+
+  '<div><label for="rn">Full name</label><input id="rn" required maxlength="60" placeholder="e.g. Ngozi Eze"></div>'+
+  '<div><label for="re">Email</label><input id="re" type="email" required maxlength="80" placeholder="name@example.com"></div>'+
+  '<div><label for="rp">Phone / WhatsApp</label><input id="rp" required maxlength="24" placeholder="+234 ..."></div>'+
+  '<div><label for="rc">Where do you live?</label><select id="rc"><option>Nigeria</option><option>United Kingdom (diaspora)</option><option>United States (diaspora)</option><option>Canada (diaspora)</option><option>UAE (diaspora)</option><option>Other (diaspora)</option></select></div>'+
+  '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn gold" type="submit">Create my account</button>'+
+  '<button class="btn" type="button" data-act="fillreg">Fill sample details</button></div>'+
+  '<p class="note" style="margin-top:12px">Real platform: phone and email verification, ID checks where required, and a diaspora-friendly sign-up.</p></form>';
+}
+function ladderHTML(max){
+  var r=[[5,'Start'],[35,'Growing'],[75,'Halfway'],[150,'Building plot']];
+  return '<div class="ladder">'+r.map(function(x){return '<div class="rung'+(max>=x[0]?' on':'')+'"><b>'+x[0]+' sqm</b>'+x[1]+'</div>'}).join('')+'</div>';
+}
+function posBox(cells,plot){
+  return '<div class="posbox"><div class="note" style="margin:0">Your position on plot '+plot+' ('+blockOf(plot)+')</div><b>'+describe(cells)+'</b><div class="note" style="margin:2px 0 0">Blocks: '+cellRange(cells)+' \u00B7 '+cells.length*5+' sqm of 150 sqm</div></div>';
+}
+function walletHTML(){
+  S.flags.wallet=true;
+  var ls=myLots().filter(function(l){return l.bb!=='paid'}),hist=myLots().filter(function(l){return l.bb==='paid'});
+  var total=ls.reduce(function(a,l){return a+l.sqm},0),paid=ls.reduce(function(a,l){return a+l.amt},0),back=hist.reduce(function(a,l){return a+l.amt},0);
+  var plots={};ls.forEach(function(l){(plots[l.plot]=plots[l.plot]||[]).push(l)});
+  var maxp=0;Object.keys(plots).forEach(function(p){var s=plots[p].reduce(function(a,l){return a+l.sqm},0);if(s>maxp)maxp=s});
+  var h='<div class="hero"><small style="color:#C9D3E8">Welcome, '+esc(S.me.name)+'</small><h2>My Land Wallet</h2><div class="kpis" style="margin-top:12px">'+
+   '<div class="kpi" style="background:rgba(255,255,255,.1)"><small style="color:#C9D3E8">Total land owned</small><b>'+total+' sqm</b></div>'+
+   '<div class="kpi" style="background:rgba(255,255,255,.1)"><small style="color:#C9D3E8">Total paid</small><b>'+naira(paid)+'</b></div>'+(back?'<div class="kpi" style="background:rgba(255,255,255,.1)"><small style="color:#C9D3E8">Deducted after buyback</small><b>\u2212'+naira(back)+'</b></div>':'')+'</div></div>';
+  h+='<div class="pb" style="padding:16px 0 0"><h3 class="h3">Progress to a 150sqm building plot</h3>'+ladderHTML(maxp);
+  if(!ls.length)h+='<div class="plot" style="text-align:center"><p class="muted">Your wallet is empty. Choose an estate and buy your first 5sqm.</p><button class="btn gold" data-act="go" data-v="buyer" data-t="buy">Buy land</button></div>';
+  Object.keys(plots).forEach(function(p){
+    var arr=plots[p],s=arr.reduce(function(a,l){return a+l.sqm},0),e=EST[arr[0].estate],cells=ownCells(p,'me');
+    var pend=arr.filter(function(l){return !l.letter}).length;
+    h+='<div class="pcard" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>Plot '+p+'</b> <span class="pill n">'+blockOf(p)+'</span><div class="muted">'+e.name+', '+e.loc+'</div></div>'+
+      '<div style="text-align:right"><b>'+s+' / 150 sqm</b></div></div>'+
+      '<div class="bar" style="margin:10px 0 0"><i style="width:'+Math.min(100,s/150*100)+'%"></i></div>'+
+      '<div class="pcols"><div>'+plotGrid(p,{mode:'view',sm:true})+gridLegend(false)+'</div><div class="pdet">'+posBox(cells,p)+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm gold" data-act="addmore" data-p="'+p+'" data-e="'+arr[0].estate+'"'+(s>=150?' disabled':'')+'>'+(s>=150?'Plot complete':'+ Add more land')+'</button>'+
+      '<button class="btn sm" data-act="plotview" data-p="'+p+'">Full-size map</button>'+
+      '<button class="btn sm" data-act="visit" data-p="'+p+'">Book site inspection</button></div>'+visitsFor(p)+'</div></div>';
+    arr.forEach(function(l){
+      var st=lotStatus(l),act='';
+      act+='<button class="btn sm" data-act="receipt" data-l="'+l.id+'">Receipt</button> ';
+      if(l.letter)act+='<button class="btn sm" data-act="letter" data-l="'+l.id+'">Allocation letter</button> ';
+      if(!l.letter)act+='<button class="btn sm" data-act="mvstart" data-l="'+l.id+'">Change position</button> ';
+      if(eligible(l))act+='<button class="btn sm pri" data-act="bbreq" data-l="'+l.id+'">Request buyback</button>';
+      else if(l.letter&&!l.bb)act+='<span class="note">Buyback opens in '+Math.max(1,Math.ceil((HOLD-(S.clock-l.at))/24))+' days</span>';
+      else if(l.bb==='requested')act+='<span class="note">Awaiting approval</span>';
+      else if(l.bb==='approved')act+='<span class="note">Payout in progress</span>';
+      h+='<div class="lot"><div class="l"><b>'+l.sqm+' sqm</b> <span class="muted">\u00B7 '+naira(l.amt)+' \u00B7 '+fDate(l.at)+'</span><br><span class="note">'+describe(l.cells)+' \u00B7 blocks '+cellRange(l.cells)+'</span><br><span class="pill '+st[1]+'">'+st[0]+'</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+act+'</div></div>';
+    });
+    h+='</div>';
+  });
+  if(hist.length){h+='<h3 class="h3" style="margin-top:20px">Bought back</h3>';hist.forEach(function(l){h+='<div class="lot"><div class="l"><b>'+l.sqm+' sqm</b> <span class="muted">Plot '+l.plot+' \u00B7 completed '+fDT(l.bbPaidAt)+'. Blocks '+cellRange(l.cells)+' are available again. '+naira(l.amt)+' was deducted from your total paid.</span></div><span class="pill n">Bought back</span></div>'})}
+  return h+'</div>';
+}
+function visitsFor(p){
+  var v=S.visits.filter(function(x){return x.who==='me'&&x.plot===p});
+  if(!v.length)return '';
+  return '<div style="margin-top:12px"><b style="font-size:12.5px">Site inspections</b>'+v.map(function(x){return '<div class="note">'+fDT(x.at)+' \u00B7 '+x.guests+' guest'+(x.guests>1?'s':'')+' \u00B7 <span class="pill '+(x.status==='confirmed'?'g':x.status==='done'?'n':'y')+'">'+x.status+'</span></div>'}).join('')+'</div>';
+}
+function curCells(){
+  var sel=S.sel;if(!sel)return [];
+  var taken=takenCells(sel),free=NC-taken.length;
+  if(S.pref==='manual'){S.manual=S.manual.filter(function(i){return taken.indexOf(i)<0});S.units=S.manual.length;return S.manual.slice()}
+  if(S.units>free)S.units=free;if(S.units<1)S.units=1;
+  return pickCells(sel,S.units,S.pref,'me',null);
+}
+function buyHTML(){
+  var e=EST[S.estate];
+  var h='<div class="pb"><h3 class="h3">1. Choose an estate</h3><div class="estates">'+
+   Object.keys(EST).map(function(k){return '<button class="estate" data-act="estate" data-e="'+k+'" aria-pressed="'+(S.estate===k)+'"><b>'+EST[k].name+'</b><span class="muted">'+EST[k].loc+'</span></button>'}).join('')+
+   '</div><h3 class="h3" style="margin-top:20px">2. Choose a plot on the estate map</h3>'+estateMap(S.estate,'buy')+
+   '<p class="note">Each plot is 150sqm. The map shows north at the top and the main gate at the south. Plots owned by another buyer are locked, so nobody is sold the same land twice.</p>';
+  var sel=S.sel&&S.sel.indexOf(e.code)===0?S.sel:null;
+  h+='<h3 class="h3" style="margin-top:20px">3. Choose your size and exact position</h3>';
+  if(!sel){h+='<div class="sum"><span class="muted">Select an available plot above to see its layout.</span></div></div>';return h}
+  var p=pinfo(sel),cells=curCells(),n=cells.length,sqm=n*5,price=n*PRICE5,mine=ownCells(sel,'me'),maxU=NC-takenCells(sel).length;
+  h+='<div class="sum"><div><span>Plot</span><b>'+sel+' \u00B7 '+blockOf(sel)+' \u00B7 '+e.name+'</b></div><div><span>Already yours on this plot</span><b>'+mine.length*5+' sqm</b></div><div><span>Still available on this plot</span><b>'+maxU*5+' sqm</b></div></div>'+
+   '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:14px 0 6px"><div class="stepper"><button data-act="units" data-d="-1" aria-label="Less land">\u2212</button><output>'+sqm+' sqm</output><button data-act="units" data-d="1" aria-label="More land">+</button></div>'+
+   '<div class="chips"><button class="chip" data-act="setu" data-u="1">5</button><button class="chip" data-act="setu" data-u="7">35</button><button class="chip" data-act="setu" data-u="15">75</button><button class="chip" data-act="setu" data-u="'+maxU+'">Fill plot</button></div></div>'+
+   '<div class="note" style="margin:10px 0 6px"><b>Preferred position</b> (or tap blocks on the map to choose your own)</div><div class="chips">'+
+   PREFS.filter(function(x){return x[0]!=='next'||mine.length}).map(function(x){return '<button class="chip" data-act="pref" data-p="'+x[0]+'" style="'+(S.pref===x[0]?'background:var(--navy2);color:#fff;border-color:var(--navy2)':'')+'">'+x[1]+'</button>'}).join('')+'</div>'+
+   '<div class="pcols" style="margin-top:14px"><div style="flex:1 1 300px">'+plotGrid(sel,{mode:'select',sel:cells,act:'cell'})+gridLegend(true)+'</div><div class="pdet">'+
+   (n?'<div class="posbox"><div class="note" style="margin:0">You will own</div><b>'+describe(mine.concat(cells))+'</b><div class="note" style="margin:2px 0 0">New blocks: '+cellRange(cells)+'. Total on plot after purchase: '+(mine.length+n)*5+' / 150 sqm</div></div>':'<div class="posbox"><b>Tap blocks on the map</b><div class="note">Choose at least one 5sqm block.</div></div>')+
+   '<div class="sum"><div><span>New land</span><b>'+sqm+' sqm</b></div><div><span>Price</span><b>'+naira(price)+'</b></div></div>'+
+   '<div style="margin-top:12px"><button class="btn gold" data-act="pay"'+(n?'':' disabled')+'>Pay online</button> <span class="note">Sample rate: 5sqm = '+naira(PRICE5)+'.</span></div></div></div></div>';
+  return h;
+}
+function msgHTML(){var NT=S.notes.filter(function(n){return (n.to||'me')==='me'});
+  if(!NT.length)return '<div class="pb"><p class="muted">No messages yet. Payments, allocation, site visits and buyback updates appear here by WhatsApp, SMS and email.</p></div>';
+  return '<div class="pb"><p class="note" style="margin-top:0">Sample of automatic messages a buyer would receive.</p>'+NT.map(function(n){return '<div class="msg"><span class="ch '+n.ch+'">'+n.ch+'</span><div><b>'+esc(n.title)+'</b><div>'+esc(n.body)+'</div><div class="note">'+fDT(n.at)+'</div></div></div>'}).join('')+'</div>';
+}
+function buyerHTML(){
+  if(!S.me)return '<div class="panel" style="padding:16px">'+regHTML()+'</div>';
+  var t=S.tab,tabs=[['wallet','My Land Wallet'],['buy','Buy land'],['msg','Messages']];
+  return '<div class="panel"><div class="tabs" role="tablist">'+tabs.map(function(x){return '<button class="tab" role="tab" data-act="tab" data-t="'+x[0]+'" aria-selected="'+(t===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
+   '<div class="pb">'+(t==='wallet'?walletHTML():t==='buy'?buyHTML():msgHTML())+'</div></div>';
+}
+
+/* ---------- admin ---------- */
+function rolebar(){return '<div class="ph"><div><b>Signed in as staff: '+S.staff+'</b><div class="note">Switch role to see role-based access.</div></div><div class="rolebar">'+Object.keys(PERMS).map(function(r){return '<button class="btn sm" data-act="role" data-r="'+r+'" aria-pressed="'+(S.staff===r)+'">'+r+'</button>'}).join('')+'</div></div>'}
+function stats(){
+  var active=S.lots.filter(function(l){return l.bb!=='paid'});
+  var buyers={};S.lots.forEach(function(l){buyers[l.buyer]=1});
+  return {buyers:Object.keys(buyers).length,sqm:active.reduce(function(a,l){return a+l.sqm},0),
+    coll:S.lots.reduce(function(a,l){return a+net(l)},0),
+    pend:S.lots.filter(function(l){return !l.letter}).length,bbq:S.lots.filter(function(l){return l.bb==='requested'||l.bb==='approved'}).length,
+    vis:S.visits.filter(function(v){return v.status==='requested'}).length};
+}
+function overviewHTML(){
+  var s=stats(),h='<div class="kpis"><div class="kpi"><small>Buyers</small><b>'+s.buyers+'</b></div><div class="kpi"><small>Land sold</small><b>'+s.sqm.toLocaleString()+' sqm</b></div><div class="kpi"><small>Collected (net of buybacks)</small><b>'+naira(s.coll)+'</b></div><div class="kpi"><small>Pending allocation letters</small><b>'+s.pend+'</b></div><div class="kpi"><small>Open buybacks</small><b>'+s.bbq+'</b></div><div class="kpi"><small>Inspection requests</small><b>'+s.vis+'</b></div></div>';
+  h+='<h3 class="h3" style="margin-top:20px">Estate report</h3><div class="tw"><table><thead><tr><th>Estate</th><th class="n">Available</th><th class="n">Reserved</th><th class="n">Allocated</th><th class="n">Sqm sold</th><th class="n">Collected</th></tr></thead><tbody>'+
+   Object.keys(EST).map(function(k){var c={available:0,reserved:0,allocated:0},sq=0,co=0;plotIds(k).forEach(function(id){var p=pinfo(id);c[p.st]++;sq+=p.sqm});S.lots.forEach(function(l){if(l.estate===k)co+=net(l)});
+     return '<tr><td><b>'+EST[k].name+'</b><div class="note">'+EST[k].loc+'</div></td><td class="n">'+c.available+'</td><td class="n">'+c.reserved+'</td><td class="n">'+c.allocated+'</td><td class="n">'+sq+'</td><td class="n">'+naira(co)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  var recent=S.lots.slice().sort(function(a,b){return b.at-a.at}).slice(0,6);
+  h+='<h3 class="h3" style="margin-top:20px">Latest payments</h3><div class="tw"><table><thead><tr><th>Receipt</th><th>Buyer</th><th>Plot</th><th class="n">Sqm</th><th class="n">Amount</th><th>Date</th></tr></thead><tbody>'+
+   recent.map(function(l){return '<tr><td>'+l.rc+'</td><td>'+esc(bname(l.buyer))+'</td><td>'+l.plot+'</td><td class="n">'+l.sqm+'</td><td class="n">'+naira(l.amt)+'</td><td>'+fDate(l.at)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  return h;
+}
+function allocHTML(){
+  var ls=S.lots.slice().sort(function(a,b){return (a.letter-b.letter)||(b.at-a.at)});
+  return '<p class="note" style="margin-top:0">Issuing a letter turns those blocks red on the plot map. Your role: <b>'+S.staff+'</b>.</p><div class="tw"><table><thead><tr><th>Lot</th><th>Buyer</th><th>Estate / plot</th><th>Position on plot</th><th class="n">Sqm</th><th>Status</th><th></th></tr></thead><tbody>'+
+   ls.map(function(l){var st=lotStatus(l);return '<tr><td>'+l.id+(l.buyer==='me'?' <span class="pill g">you</span>':'')+'<div class="note">'+fDate(l.at)+'</div></td><td>'+esc(bname(l.buyer))+'</td><td>'+EST[l.estate].name+' \u00B7 '+l.plot+'</td><td>'+describe(l.cells)+'<div class="note">'+cellRange(l.cells)+'</div></td><td class="n">'+l.sqm+'</td><td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td>'+
+     (!l.letter?'<button class="btn sm gold'+(can('letter')?'':' off')+'" data-act="issue" data-l="'+l.id+'">Issue letter</button>':'<span class="note">Issued</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function bbHTML(){
+  var q=S.lots.filter(function(l){return l.bb}).sort(function(a,b){return b.bbAt-a.bbAt});
+  if(!q.length)return '<p class="muted">No buyback requests yet. Buyers can request after the 6-month holding period. Use the demo controls to move the clock.</p>';
+  return '<p class="note" style="margin-top:0">Leisure Court states completion within 72 hours, subject to its terms. The timer below tracks that target. Buyback value shown is a sample figure. When paid out, the blocks return to the plot map as available.</p><div class="tw"><table><thead><tr><th>Lot</th><th>Buyer</th><th>Position</th><th class="n">Sample value</th><th>Requested</th><th>72h target</th><th>Status</th><th></th></tr></thead><tbody>'+
+   q.map(function(l){var st=lotStatus(l),due=l.bbAt+SLA,left=due-S.clock,tm;
+     if(l.bb==='paid'){var hh=Math.round(l.bbPaidAt-l.bbAt);tm='Done in '+(hh<1?'under 1h':hh+'h')}else tm=left>=0?left+'h left':'<span style="color:var(--bad)">'+(-left>72?Math.round(-left/24)+' days':(-left)+'h')+' overdue</span>';
+     var act='';
+     if(l.bb==='requested')act='<button class="btn sm pri'+(can('bbApprove')?'':' off')+'" data-act="bbok" data-l="'+l.id+'">Approve</button>';
+     else if(l.bb==='approved')act='<button class="btn sm gold'+(can('bbPay')?'':' off')+'" data-act="bbpay" data-l="'+l.id+'">Mark paid out</button>';
+     return '<tr><td>'+l.id+'</td><td>'+esc(bname(l.buyer))+'</td><td>'+l.plot+' \u00B7 '+l.sqm+'sqm<div class="note">'+describe(l.cells)+'</div></td><td class="n">'+naira(l.amt)+'</td><td>'+fDT(l.bbAt)+'</td><td>'+tm+'</td><td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td>'+act+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function visitsHTML(){
+  var v=S.visits.slice().sort(function(a,b){return a.at-b.at});
+  return '<p class="note" style="margin-top:0">Inspection requests from buyers. Confirming sends the buyer a WhatsApp, SMS and email message.</p><div class="tw"><table><thead><tr><th>Request</th><th>Buyer</th><th>Plot</th><th>Date</th><th class="n">Guests</th><th>Status</th><th></th></tr></thead><tbody>'+
+   v.map(function(x){var e=x.plot.indexOf('SA')===0?'sunrise':'seventh',act='';
+     if(x.status==='requested')act='<button class="btn sm pri'+(can('visit')?'':' off')+'" data-act="vconf" data-v="'+x.id+'">Confirm</button>';
+     else if(x.status==='confirmed')act='<button class="btn sm'+(can('visit')?'':' off')+'" data-act="vdone" data-v="'+x.id+'"'+(S.clock>=x.at?'':' title="Available once the visit date has passed"')+'>Mark completed</button>';
+     return '<tr><td>'+x.id+'</td><td>'+esc(bname(x.who))+'</td><td>'+EST[e].name+' \u00B7 '+x.plot+'</td><td>'+fDT(x.at)+'</td><td class="n">'+x.guests+'</td><td><span class="pill '+(x.status==='confirmed'?'g':x.status==='done'?'n':'y')+'">'+x.status+'</span></td><td>'+act+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function auditHTML(){
+  return '<div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th></tr></thead><tbody>'+S.audit.map(function(a){return '<tr><td>'+fDT(a.at)+'</td><td>'+esc(a.who)+'</td><td>'+esc(a.text)+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function staffHTML(){
+  var keys=Object.keys(PNAME);
+  return '<p class="note" style="margin-top:0">Each staff member sees and does only what their role allows. Try switching roles above, then try an action.</p><div class="tw"><table class="matrix"><thead><tr><th>Permission</th>'+Object.keys(PERMS).map(function(r){return '<th>'+r+'</th>'}).join('')+'</tr></thead><tbody>'+
+   keys.map(function(k){return '<tr><td>'+PNAME[k]+'</td>'+Object.keys(PERMS).map(function(r){return '<td>'+(PERMS[r][k]?'<span class="pill g">Yes</span>':'<span class="pill n">No</span>')+'</td>'}).join('')+'</tr>'}).join('')+
+   '<tr><td>View dashboard, maps and reports</td>'+Object.keys(PERMS).map(function(){return '<td><span class="pill g">Yes</span></td>'}).join('')+'</tr></tbody></table></div>';
+}
+function ini(n){return n.split(' ').map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase()}
+function cust(id){var c=id==='me'&&S.me?S.me:BUYERS[id]||{};return {n:id==='me'?bname('me'):c.n,c:id==='me'&&S.me?S.me.country:c.c,e:c.e||c.email,p:c.p||c.phone}}
+function presence(id){
+  if(id==='me')return {on:true,page:{wallet:'My Land Wallet',buy:'Buy land',msg:'Messages'}[S.tab]||'Buyer app',dev:'This demo'};
+  var h=0,q;for(q=0;q<id.length;q++)h+=id.charCodeAt(q)*(q+3);
+  var k=Math.floor(S.clock/6)+h+(S.pz||0)*7;
+  return {on:k%3!==0,page:['My Land Wallet','Buy land','Messages','Plot map','Receipts'][k%5],dev:['Android','iPhone','Desktop'][k%3],seen:(k%7+1)+'h ago'};
+}
+function sum(a,f){return a.reduce(function(x,l){return x+f(l)},0)}
+function onlineHTML(){
+  var ids=Object.keys(BUYERS),on=ids.filter(function(i){return presence(i).on}).length;
+  return '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div><b>'+on+' of '+ids.length+' customers online now</b><div class="note">Customers currently signed in to the buyer app (sample presence data).</div></div><button class="btn sm" data-act="pz">Refresh</button></div><div class="tw"><table><thead><tr><th>Customer</th><th>Status</th><th>Viewing</th><th>Device</th><th class="n">Land</th><th class="n">Net paid</th><th class="n">Messages</th></tr></thead><tbody>'+
+  ids.map(function(i){var c=cust(i),p=presence(i),ls=S.lots.filter(function(l){return l.buyer===i&&l.bb!=='paid'});
+    return '<tr><td><b>'+esc(c.n)+'</b><div class="note">'+esc(c.c||'')+(c.e?' \u00B7 '+esc(c.e):'')+(c.p?' \u00B7 '+esc(c.p):'')+'</div></td><td>'+(p.on?'<span class="pill g">\u25CF Online</span>':'<span class="pill n">Offline \u00B7 '+p.seen+'</span>')+'</td><td>'+(p.on?p.page:'\u2013')+'</td><td>'+(p.on?p.dev:'\u2013')+'</td><td class="n">'+sum(ls,function(l){return l.sqm})+' sqm</td><td class="n">'+naira(sum(ls,function(l){return l.amt}))+'</td><td class="n">'+S.notes.filter(function(n){return (n.to||'me')===i}).length+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function msgTable(ns){
+  if(!ns.length)return '<p class="muted">No messages match this filter.</p>';
+  return '<div class="tw"><table><thead><tr><th>Sent</th><th>To</th><th>Channel</th><th>Message</th><th>Status</th></tr></thead><tbody>'+ns.map(function(n){return '<tr><td>'+fDT(n.at)+'</td><td>'+esc(bname(n.to||'me'))+'</td><td><span class="ch '+n.ch+'">'+n.ch+'</span></td><td><b>'+esc(n.title)+'</b><div class="note">'+esc(n.body)+'</div></td><td><span class="pill g">Delivered</span></td></tr>'}).join('')+'</tbody></table></div>';
+}
+function allMsgs(){return S.notes.slice().sort(function(a,b){return b.at-a.at})}
+function msgsHTML(){
+  var mf=S.mf||'all',mc=S.mc||'all',ns=allMsgs().filter(function(n){return (mf==='all'||n.ch===mf)&&(mc==='all'||(n.to||'me')===mc)});
+  var chip=function(a,c,v,t){return '<button class="chip" data-act="'+a+'" data-c="'+v+'" style="'+(c===v?'background:var(--navy2);color:#fff;border-color:var(--navy2)':'')+'">'+t+'</button>'};
+  return '<p class="note" style="margin-top:0">Every WhatsApp, SMS and email sent to customers. Showing '+Math.min(ns.length,80)+' of '+ns.length+'.</p><div class="chips" style="margin-bottom:8px">'+['all','WhatsApp','SMS','Email'].map(function(c){return chip('mf',mf,c,c==='all'?'All channels':c)}).join('')+'</div><div class="chips" style="margin-bottom:12px">'+chip('mc',mc,'all','All customers')+Object.keys(BUYERS).map(function(b){return chip('mc',mc,b,esc(bname(b)))}).join('')+'</div>'+msgTable(ns.slice(0,80));
+}
+function careHTML(){
+  var ids=Object.keys(BUYERS),on=ids.filter(function(i){return presence(i).on}).length,s=stats();
+  return '<div class="kpis"><div class="kpi"><small>Customers online now</small><b>'+on+' / '+ids.length+'</b></div><div class="kpi"><small>Messages sent</small><b>'+S.notes.length+'</b></div><div class="kpi"><small>Inspection requests</small><b>'+s.vis+'</b></div><div class="kpi"><small>Open buybacks</small><b>'+s.bbq+'</b></div></div>'+
+   '<h3 class="h3" style="margin-top:20px">Customers online</h3>'+onlineHTML()+'<h3 class="h3" style="margin-top:20px">Latest messages sent</h3>'+msgTable(allMsgs().slice(0,6))+'<button class="btn sm" style="margin-top:10px" data-act="atab" data-t="msgs">Check all messages</button>';
+}
+function finHTML(){
+  var gross=sum(S.lots,function(l){return l.amt}),out=sum(S.lots.filter(function(l){return l.bb==='paid'}),function(l){return l.amt}),q=S.lots.filter(function(l){return l.bb==='requested'||l.bb==='approved'});
+  var h='<div class="kpis"><div class="kpi"><small>Gross collected</small><b>'+naira(gross)+'</b></div><div class="kpi"><small>Buyback payouts made</small><b>\u2212'+naira(out)+'</b></div><div class="kpi"><small>Net held</small><b>'+naira(gross-out)+'</b></div><div class="kpi"><small>Payouts awaiting</small><b>'+naira(sum(q,function(l){return l.amt}))+'</b></div></div>';
+  h+='<h3 class="h3" style="margin-top:20px">Revenue by estate</h3><div class="tw"><table><thead><tr><th>Estate</th><th class="n">Gross</th><th class="n">Payouts</th><th class="n">Net</th></tr></thead><tbody>'+Object.keys(EST).map(function(k){var ls=S.lots.filter(function(l){return l.estate===k}),g=sum(ls,function(l){return l.amt}),n=sum(ls,net);return '<tr><td>'+EST[k].name+'</td><td class="n">'+naira(g)+'</td><td class="n">'+naira(g-n)+'</td><td class="n">'+naira(n)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  h+='<h3 class="h3" style="margin-top:20px">Buyback payout queue</h3>'+(q.length?'<div class="tw"><table><thead><tr><th>Lot</th><th>Customer</th><th class="n">Value</th><th>Status</th><th></th></tr></thead><tbody>'+q.map(function(l){var st=lotStatus(l);return '<tr><td>'+l.id+'</td><td>'+esc(bname(l.buyer))+'</td><td class="n">'+naira(l.amt)+'</td><td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td>'+(l.bb==='approved'?'<button class="btn sm gold'+(can('bbPay')?'':' off')+'" data-act="bbpay" data-l="'+l.id+'">Mark paid out</button>':'<span class="note">Awaiting admin approval</span>')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No payouts waiting.</p>');
+  h+='<h3 class="h3" style="margin-top:20px">Payments ledger</h3><div class="tw"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Plot</th><th class="n">Amount</th><th>Date</th><th>Status</th></tr></thead><tbody>'+S.lots.slice().sort(function(a,b){return b.at-a.at}).slice(0,12).map(function(l){return '<tr><td>'+l.rc+'</td><td>'+esc(bname(l.buyer))+'</td><td>'+l.plot+'</td><td class="n">'+naira(l.amt)+'</td><td>'+fDate(l.at)+'</td><td>'+(l.bb==='paid'?'<span class="pill n">Bought back</span>':'<span class="pill g">Received</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  return h;
+}
+function salesHTML(){
+  var s=stats(),pend=S.lots.filter(function(l){return !l.letter});
+  var h='<div class="kpis"><div class="kpi"><small>Land sold</small><b>'+s.sqm.toLocaleString()+' sqm</b></div><div class="kpi"><small>Net sales</small><b>'+naira(s.coll)+'</b></div><div class="kpi"><small>Buyers</small><b>'+s.buyers+'</b></div><div class="kpi"><small>Letters to issue</small><b>'+s.pend+'</b></div></div>';
+  h+='<h3 class="h3" style="margin-top:20px">Inventory by estate</h3><div class="tw"><table><thead><tr><th>Estate</th><th class="n">Plots free</th><th class="n">Unsold sqm</th><th class="n">Sold</th></tr></thead><tbody>'+Object.keys(EST).map(function(k){var ps=plotIds(k).map(pinfo),sq=sum(ps,function(p){return p.sqm});return '<tr><td>'+EST[k].name+'</td><td class="n">'+ps.filter(function(p){return !p.sqm}).length+'</td><td class="n">'+(6000-sq)+'</td><td class="n">'+Math.round(sq/60)+'%</td></tr>'}).join('')+'</tbody></table></div>';
+  h+='<h3 class="h3" style="margin-top:20px">Allocation letters to issue</h3>'+(pend.length?'<div class="tw"><table><thead><tr><th>Lot</th><th>Customer</th><th>Plot</th><th class="n">Sqm</th><th></th></tr></thead><tbody>'+pend.map(function(l){return '<tr><td>'+l.id+'</td><td>'+esc(bname(l.buyer))+'</td><td>'+l.plot+'</td><td class="n">'+l.sqm+'</td><td><button class="btn sm gold'+(can('letter')?'':' off')+'" data-act="issue" data-l="'+l.id+'">Issue letter</button></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">All letters issued.</p>');
+  return h+'<h3 class="h3" style="margin-top:20px">Top customers</h3><div class="tw"><table><thead><tr><th>Customer</th><th class="n">Sqm held</th><th class="n">Net paid</th></tr></thead><tbody>'+Object.keys(BUYERS).map(function(b){var ls=S.lots.filter(function(l){return l.buyer===b&&l.bb!=='paid'});return {b:b,q:sum(ls,function(l){return l.sqm}),a:sum(ls,function(l){return l.amt})}}).sort(function(x,y){return y.a-x.a}).map(function(x){return '<tr><td>'+esc(bname(x.b))+'</td><td class="n">'+x.q+'</td><td class="n">'+naira(x.a)+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function plotPopup(id){
+  var p=pinfo(id),e=EST[id.indexOf('SA')===0?'sunrise':'seventh'],pct=Math.round(p.sqm/1.5),by={};
+  p.ls.forEach(function(l){(by[l.buyer]=by[l.buyer]||[]).push(l)});
+  var h=mhead('Plot '+id+' \u00B7 '+blockOf(id))+'<div class="mb"><div class="note" style="margin:0 0 10px">'+e.name+', '+e.loc+' \u00B7 <span class="pill '+(p.st==='available'?'g':p.st==='reserved'?'y':'r')+'">'+p.st+'</span></div><div class="kpis"><div class="kpi"><small>Paid for</small><b>'+p.sqm+' / 150 sqm</b></div><div class="kpi"><small>Share of plot</small><b>'+pct+'%</b></div><div class="kpi"><small>Amount paid</small><b>'+naira(sum(p.ls,function(l){return l.amt}))+'</b></div><div class="kpi"><small>Still unsold</small><b>'+(150-p.sqm)+' sqm</b></div></div><div class="bar" style="margin:12px 0"><i style="width:'+pct+'%"></i></div>'+plotGrid(id,{mode:'admin'})+'<p class="note">Letters in the blocks are the buyer\u2019s initials. Red = letter issued, amber = paid, letter pending, dashed green = unsold.</p>';
+  Object.keys(by).forEach(function(b){var c=cust(b),pr=presence(b);
+    h+='<div class="pcard" style="margin-top:10px"><b>'+esc(c.n)+'</b> <span class="pill '+(pr.on?'g':'n')+'">'+(pr.on?'online':'offline')+'</span><div class="note">'+esc(c.c||'')+(c.e?' \u00B7 '+esc(c.e):'')+(c.p?' \u00B7 '+esc(c.p):'')+'</div>'+
+    by[b].map(function(l){return '<div class="lot"><div class="l"><b>'+l.id+'</b> \u00B7 '+l.sqm+' sqm \u00B7 '+naira(l.amt)+'<div class="note">Paid '+fDate(l.at)+' \u00B7 receipt '+l.rc+' \u00B7 blocks '+cellRange(l.cells)+' ('+describe(l.cells)+')</div></div><span class="pill '+(l.letter?'g':'y')+'">'+(l.letter?'letter issued':'letter pending')+'</span></div>'}).join('')+'</div>'});
+  if(!p.ls.length)h+='<div class="sum" style="margin-top:10px"><span class="muted">No buyer yet. All 150 sqm (30 blocks) are available.</span></div>';
+  return h+'</div>';
+}
+function amapHTML(){
+  return '<div class="grid2">'+Object.keys(EST).map(function(k){return '<div><h3 class="h3">'+EST[k].name+' <span class="muted" style="font-weight:400;font-family:var(--body)">'+EST[k].loc+'</span></h3>'+estateMap(k,'admin')+'</div>'}).join('')+'</div><p class="note" style="margin-top:14px">Each plot fills from the bottom with the share that has been paid for: red = allocation letter issued, amber = paid with letter pending, green = unsold. Click any plot to see the buyer details, receipts and exact blocks.</p>';
+}
+function adminHTML(){
+  var tl=ROLETABS[S.staff],t=tl.indexOf(S.atab)>=0?S.atab:tl[0],s=stats();
+  var bd={alloc:s.pend,bb:s.bbq,visits:s.vis};
+  var C={overview:overviewHTML,fin:finHTML,sales:salesHTML,care:careHTML,alloc:allocHTML,bb:bbHTML,visits:visitsHTML,online:function(){return onlineHTML()},msgs:msgsHTML,map:amapHTML,audit:auditHTML,staff:staffHTML};
+  return '<div class="panel">'+rolebar()+'<div class="tabs" role="tablist">'+tl.map(function(k){return '<button class="tab" role="tab" data-act="atab" data-t="'+k+'" aria-selected="'+(t===k)+'">'+TABNAME[k]+(bd[k]?'<span class="badge">'+bd[k]+'</span>':'')+'</button>'}).join('')+'</div><div class="pb">'+C[t]()+'</div></div>';
+}
+
+/* ---------- shell ---------- */
+function render(){
+  document.querySelectorAll('#viewseg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===S.view))});
+  var yrs=Math.floor(S.clock/24);
+  $('app').innerHTML='<div class="banner"><b>Sample demonstration.</b> All buyers, plots, payments and documents are made-up. No real money moves and nothing is sent. This shows how the real 1SQM platform for Leisure Court Limited would work.</div>'+
+   '<div class="ctrl"><div class="clock">Demo date: '+fDT(S.clock)+'<small>'+(yrs===0?'Today':yrs+' days after start')+' \u00B7 Buyback opens 6 months after purchase</small></div>'+
+   '<button class="btn sm" data-act="adv" data-h="24">+1 day</button><button class="btn sm" data-act="adv" data-h="'+(24*30)+'">+30 days</button><button class="btn sm pri" data-act="adv" data-h="'+HOLD+'">+6 months</button><button class="btn sm" data-act="reset">Reset demo</button></div>'+
+   '<div class="layout">'+guideHTML()+'<main>'+(S.view==='buyer'?buyerHTML():adminHTML())+'</main></div>';
+  save();
+}
+function modal(html,w){$('modal').innerHTML='<div class="modalbg" data-act="closebg"><div class="modal" style="max-width:'+(w||520)+'px" role="dialog" aria-modal="true">'+html+'</div></div>'}
+function closeModal(){$('modal').innerHTML=''}
+function mhead(t){return '<div class="mh"><h3>'+t+'</h3><button class="btn sm" data-act="close" aria-label="Close">Close</button></div>'}
+function posRows(l){return '<dt>Position</dt><dd>'+describe(l.cells)+'</dd><dt>Plot blocks</dt><dd>'+cellRange(l.cells)+' ('+blockOf(l.plot)+')</dd>'}
+function receiptDoc(l){var e=EST[l.estate];
+  return '<div class="doc"><h4>Payment receipt</h4><div class="note">Leisure Court Limited \u00B7 sample document</div><dl><dt>Receipt no.</dt><dd>'+l.rc+'</dd><dt>Date</dt><dd>'+fDT(l.at)+'</dd><dt>Buyer</dt><dd>'+esc(bname(l.buyer))+'</dd><dt>Estate</dt><dd>'+e.name+', '+e.loc+'</dd><dt>Plot</dt><dd>'+l.plot+'</dd>'+posRows(l)+'<dt>Land</dt><dd>'+l.sqm+' sqm</dd><dt>Amount</dt><dd>'+naira(l.amt)+'</dd><dt>Status</dt><dd>Paid</dd></dl><div class="note">Sample only. Not a real receipt.</div></div>'}
+function letterDoc(l){var e=EST[l.estate];
+  return '<div class="doc"><h4>Allocation letter</h4><div class="note">Leisure Court Limited \u00B7 sample document</div><dl><dt>Reference</dt><dd>ALC-'+l.id.slice(4)+'</dd><dt>Issued to</dt><dd>'+esc(bname(l.buyer))+'</dd><dt>Estate</dt><dd>'+e.name+', '+e.loc+'</dd><dt>Plot</dt><dd>'+l.plot+'</dd>'+posRows(l)+'<dt>Allocated</dt><dd>'+l.sqm+' sqm</dd><dt>Plot size</dt><dd>150 sqm (15 m \u00D7 10 m)</dd><dt>Based on</dt><dd>Receipt '+l.rc+'</dd></dl><p style="font-size:13px;margin:0">This sample letter shows the allocation documentation a buyer would receive, subject to Leisure Court\u2019s terms.</p><div class="note" style="margin-top:8px">Sample only. Not a legal document.</div></div>'}
+function mvModal(){
+  var m=S.mv,l=S.lots.find(function(x){return x.id===m.lot}),n=l.sqm/5;
+  return mhead('Change position')+'<div class="mb"><p style="margin-top:0">Move your '+l.sqm+' sqm on plot '+l.plot+' before the allocation letter is issued. Pick '+n+' block'+(n>1?'s':'')+'.</p>'+
+   '<div class="chips" style="margin-bottom:10px">'+PREFS.filter(function(x){return x[0]!=='next'}).map(function(x){return '<button class="chip" data-act="mvpref" data-p="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+   plotGrid(l.plot,{mode:'select',sel:m.cells,act:'mvcell',excl:l.id})+gridLegend(true)+
+   '<div class="posbox" style="margin-top:12px"><b>'+(m.cells.length?describe(m.cells):'Nothing selected')+'</b><div class="note">'+m.cells.length+' of '+n+' blocks selected'+(m.cells.length?' \u00B7 '+cellRange(m.cells):'')+'</div></div>'+
+   '<button class="btn gold" data-act="mvsave"'+(m.cells.length===n?'':' disabled')+'>Save new position</button></div>';
+}
+function visitModal(p){
+  return mhead('Book a site inspection')+'<div class="mb"><p style="margin-top:0">Visit plot '+p+' ('+blockOf(p)+') with a Leisure Court representative and see your position on site.</p>'+
+   '<label for="vd">Preferred day</label><select id="vd"><option value="72">In 3 days, 10:00</option><option value="168">In 7 days, 10:00</option><option value="336">In 14 days, 10:00</option></select>'+
+   '<label for="vg" style="margin-top:10px">Guests</label><select id="vg"><option>1</option><option>2</option><option>3</option><option>4</option></select>'+
+   '<button class="btn gold" style="width:100%;margin-top:14px" data-act="vgo" data-p="'+p+'">Send request</button></div>';
+}
+
+function act(a,el,ev){
+  var d=el.dataset,l;
+  switch(a){
+  case 'view':S.view=d.v;render();break;
+  case 'go':S.view=d.v;if(d.v==='buyer')S.tab=d.t;else{S.atab=d.t;if(ROLETABS[S.staff].indexOf(d.t)<0)S.staff='Administrator'}render();window.scrollTo({top:0,behavior:'smooth'});break;
+  case 'tab':S.tab=d.t;render();break;
+  case 'atab':S.atab=d.t;render();break;
+  case 'role':S.staff=d.r;S.atab=ROLETABS[d.r][0];render();break;
+  case 'fillreg':$('rn').value='Ngozi Eze';$('re').value='ngozi.eze@example.com';$('rp').value='+234 800 000 0000';break;
+  case 'estate':S.estate=d.e;S.sel=null;render();break;
+  case 'plot':{var p=pinfo(d.p);
+    if(p.st==='allocated'&&p.owner!=='me'||(p.owner&&p.owner!=='me')){toast('Plot '+d.p+' is locked to another buyer. Allocation locking prevents double allocation.');break}
+    if(p.free<=0){toast('Your plot '+d.p+' is fully bought. Open My Land Wallet to see it.');break}
+    S.sel=d.p;S.flags.picked=true;S.units=1;S.manual=[];S.pref=ownCells(d.p,'me').length?'next':'north';render();break}
+  case 'addmore':S.estate=d.e;S.sel=d.p;S.tab='buy';S.units=1;S.manual=[];S.pref='next';S.flags.picked=true;render();window.scrollTo({top:0,behavior:'smooth'});break;
+  case 'units':{
+    if(S.pref==='manual'){var taken=takenCells(S.sel);
+      if(d.d==='1'){var nx=sortCells('next',ownCells(S.sel,'me').concat(S.manual)).filter(function(i){return taken.indexOf(i)<0&&S.manual.indexOf(i)<0})[0];if(nx!==undefined)S.manual.push(nx)}
+      else S.manual.pop();
+    }else S.units+=Number(d.d);
+    render();break}
+  case 'setu':S.units=Number(d.u);if(S.pref==='manual'){S.pref=ownCells(S.sel,'me').length?'next':'north'}render();break;
+  case 'pref':S.pref=d.p;S.flags.positioned=true;render();break;
+  case 'cell':{var i=Number(d.i),cur=curCells();S.pref='manual';S.manual=cur;
+    var k=S.manual.indexOf(i);if(k>=0)S.manual.splice(k,1);else S.manual.push(i);
+    S.flags.positioned=true;render();break}
+  case 'pay':payModal();break;
+  case 'paygo':payRun();break;
+  case 'receipt':l=S.lots.find(function(x){return x.id===d.l});S.flags.receipt=true;modal(mhead('Receipt')+'<div class="mb">'+receiptDoc(l)+'</div>');render();break;
+  case 'letter':l=S.lots.find(function(x){return x.id===d.l});modal(mhead('Allocation letter')+'<div class="mb">'+letterDoc(l)+'</div>');break;
+  case 'plotview':{var pi=pinfo(d.p),mc=ownCells(d.p,'me');
+    modal(mhead('Plot '+d.p+' \u00B7 '+blockOf(d.p))+'<div class="mb">'+posBox(mc,d.p)+plotGrid(d.p,{mode:'view'})+gridLegend(false)+'<p class="note">Green blocks are still available on this plot. In the real platform this map is tied to the surveyed layout, with GPS pin and directions for site visits.</p></div>');break}
+  case 'mvstart':l=S.lots.find(function(x){return x.id===d.l});S.mv={lot:l.id,cells:l.cells.slice()};modal(mvModal());break;
+  case 'mvpref':{l=S.lots.find(function(x){return x.id===S.mv.lot});S.mv.cells=pickCells(l.plot,l.sqm/5,d.p,'me',l.id);modal(mvModal());break}
+  case 'mvcell':{l=S.lots.find(function(x){return x.id===S.mv.lot});var ci=Number(d.i),n=l.sqm/5,ix=S.mv.cells.indexOf(ci);
+    if(ix>=0)S.mv.cells.splice(ix,1);else if(S.mv.cells.length<n)S.mv.cells.push(ci);else toast('You can select '+n+' block'+(n>1?'s':'')+'. Tap a selected block to remove it first.');
+    modal(mvModal());break}
+  case 'mvsave':{l=S.lots.find(function(x){return x.id===S.mv.lot});l.cells=S.mv.cells.slice();
+    audit('Buyer: '+bname('me'),'Changed position of '+l.id+' to '+describe(l.cells)+' ('+cellRange(l.cells)+')');
+    notify('Position updated','Your '+l.sqm+'sqm on plot '+l.plot+' is now in the '+describe(l.cells)+'.');S.mv=null;closeModal();toast('Position updated');render();break}
+  case 'visit':modal(visitModal(d.p));break;
+  case 'vgo':{var off=Number($('vd').value),g=Number($('vg').value);S.seq++;
+    S.visits.push({id:'SV-'+(100+S.seq),plot:d.p,who:'me',at:S.clock+off,guests:g,status:'requested'});
+    audit('Buyer: '+bname('me'),'Requested site inspection for plot '+d.p+' on '+fDT(S.clock+off));
+    notify('Inspection request received','We received your request to visit plot '+d.p+' on '+fDT(S.clock+off)+'. We will confirm shortly.');
+    closeModal();toast('Request sent. Confirm it in Admin console, Site visits.');render();break}
+  case 'vconf':{var v=S.visits.find(function(x){return x.id===d.v});
+    if(!can('visit')){toast(S.staff+' cannot confirm site inspections. Switch to Administrator, Sales or Customer care.');break}
+    v.status='confirmed';audit(S.staff,'Confirmed site inspection '+v.id+' for plot '+v.plot);
+    notify('Inspection confirmed','Your visit to plot '+v.plot+' on '+fDT(v.at)+' is confirmed. A representative will meet you at the main gate.',v.who);
+    toast('Inspection confirmed');render();break}
+  case 'vdone':{var v2=S.visits.find(function(x){return x.id===d.v});
+    if(!can('visit')){toast(S.staff+' cannot update site inspections.');break}
+    if(S.clock<v2.at){toast('This visit is on '+fDT(v2.at)+'. Move the demo clock forward first.');break}
+    v2.status='done';audit(S.staff,'Marked site inspection '+v2.id+' completed');toast('Marked completed');render();break}
+  case 'issue':l=S.lots.find(function(x){return x.id===d.l});
+    if(!can('letter')){toast(S.staff+' cannot issue allocation letters. Switch to Administrator or Sales.');break}
+    l.letter=true;audit(S.staff,'Issued allocation letter for '+l.id+' ('+l.sqm+'sqm, plot '+l.plot+', '+describe(l.cells)+')');
+    notify('Allocation letter ready','Your allocation letter for '+l.sqm+'sqm on plot '+l.plot+' ('+describe(l.cells)+') is ready in My Land Wallet.',l.buyer);
+    toast('Allocation letter issued for '+l.id+'. Blocks turned red on the plot map.');render();break;
+  case 'bbreq':l=S.lots.find(function(x){return x.id===d.l});l.bb='requested';l.bbAt=S.clock;
+    audit('Buyer: '+bname('me'),'Requested buyback for '+l.id);notify('Buyback request received','We received your buyback request for '+l.sqm+'sqm on plot '+l.plot+'. Target completion is within 72 hours, subject to terms.');
+    toast('Buyback requested. Now open the Admin console to approve it.');render();break;
+  case 'bbok':l=S.lots.find(function(x){return x.id===d.l});
+    if(!can('bbApprove')){toast(S.staff+' cannot approve buybacks. Switch to Administrator.');break}
+    l.bb='approved';audit(S.staff,'Approved buyback for '+l.id);notify('Buyback approved','Your buyback for '+l.sqm+'sqm on plot '+l.plot+' is approved and payout is being processed.',l.buyer);toast('Buyback approved');render();break;
+  case 'bbpay':l=S.lots.find(function(x){return x.id===d.l});
+    if(!can('bbPay')){toast(S.staff+' cannot complete payouts. Switch to Administrator or Finance.');break}
+    l.bb='paid';l.bbPaidAt=S.clock;audit(S.staff,'Completed buyback payout for '+l.id+' ('+naira(l.amt)+' sample value). Blocks '+cellRange(l.cells)+' released.');
+    notify('Buyback completed','Your buyback of '+l.sqm+'sqm on plot '+l.plot+' is complete. Sample value: '+naira(l.amt)+'. This amount has been deducted from your total paid.',l.buyer);
+    toast('Payout recorded. '+naira(l.amt)+' deducted from the customer\'s total paid and blocks released.');render();break;
+  case 'aplot':S.aplot=d.p;modal(plotPopup(d.p),760);render();break;
+  case 'pz':S.pz=(S.pz||0)+1;toast('Presence refreshed');render();break;
+  case 'mf':S.mf=d.c;render();break;
+  case 'mc':S.mc=d.c;render();break;
+  case 'adv':S.clock+=Number(d.h);toast('Clock moved forward. Dates and buyback eligibility updated.');render();break;
+  case 'reset':seed();closeModal();render();toast('Demo reset');break;
+  case 'close':closeModal();break;
+  case 'closebg':if(el===ev.target)closeModal();break;
+  }
+}
+function payModal(){
+  var cells=curCells(),n=cells.length;if(!n)return;
+  S.pending={plot:S.sel,cells:cells.slice()};
+  modal(mhead('Secure payment')+'<div class="mb"><div class="sum"><div><span>'+n*5+' sqm on plot '+S.sel+'</span><b>'+naira(n*PRICE5)+'</b></div><div><span>Position</span><b style="text-align:right">'+describe(cells)+'</b></div></div>'+
+   '<label for="pm" style="margin-top:12px">Payment method</label><select id="pm"><option>Card (Naira)</option><option>Bank transfer</option><option>USSD</option><option>International card (diaspora)</option></select>'+
+   '<p class="note">Simulated payment gateway. No real money is charged.</p><button class="btn gold" style="width:100%" data-act="paygo">Pay '+naira(n*PRICE5)+'</button></div>');
+}
+function payRun(){
+  var pp=S.pending;
+  $('modal').querySelector('.mb').innerHTML='<div class="spin" role="status" aria-label="Processing"></div><p style="text-align:center" class="muted">Confirming payment with the gateway...</p>';
+  setTimeout(function(){
+    var p=pinfo(pp.plot),taken=takenCells(pp.plot);
+    if((p.owner&&p.owner!=='me')||pp.cells.some(function(c){return taken.indexOf(c)>=0})){closeModal();toast('Some of those blocks were just taken. Please choose again.');render();return}
+    S.seq++;var n=pp.cells.length;
+    var l={id:'LOT-'+(1000+S.seq),plot:pp.plot,estate:pp.plot.indexOf('SA')===0?'sunrise':'seventh',buyer:'me',sqm:n*5,amt:n*PRICE5,at:S.clock,letter:false,bb:null,bbAt:null,rc:'RC-'+(20000+S.seq),cells:pp.cells.slice()};
+    S.lots.push(l);
+    audit('Buyer: '+bname('me'),'Paid '+naira(l.amt)+' for '+l.sqm+'sqm on plot '+l.plot+', '+describe(l.cells)+' ('+l.rc+')');
+    notify('Payment received','We received '+naira(l.amt)+' for '+l.sqm+'sqm on plot '+l.plot+' ('+describe(l.cells)+'). Receipt '+l.rc+' is ready.');
+    S.units=1;S.manual=[];S.pending=null;S.tab='wallet';S.flags.receipt=true;
+    modal(mhead('Payment successful')+'<div class="mb"><p style="margin-top:0">Your instant receipt is ready and your exact position is saved in your wallet. An admin will now issue the allocation letter.</p>'+receiptDoc(l)+'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" data-act="close">View my Land Wallet</button><button class="btn" data-act="go" data-v="admin" data-t="alloc">Open Admin console</button></div></div>');
+    render();
+  },1300);
+}
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  if(el.dataset.act==='closebg'&&e.target!==el)return;
+  if(el.disabled||el.getAttribute('aria-disabled')==='true')return;
+  if(el.dataset.act==='go'&&$('modal').firstChild)closeModal();
+  act(el.dataset.act,el,e);
+});
+document.addEventListener('submit',function(e){
+  if(e.target.id!=='regform')return;e.preventDefault();
+  S.me={name:$('rn').value.trim(),email:$('re').value.trim(),phone:$('rp').value.trim(),country:$('rc').value};
+  BUYERS.me={n:S.me.name,c:S.me.country};
+  audit('Buyer: '+S.me.name,'Registered a new account ('+S.me.country+')');
+  notify('Welcome to 1SQM','Hello '+S.me.name+', your account is ready. Choose an estate and start with 5sqm.');
+  S.tab='buy';toast('Account created. Choose an estate and plot.');render();
+});
+
+if(!load())seed();
+if(S.me)BUYERS.me={n:S.me.name,c:S.me.country};
+render();
+})();
+</script>
+
+</body></html>
